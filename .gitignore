@@ -11,8 +11,6 @@ venv/
 env/
 ENV/
 
-# Datos generados por la app
-gestor_financiero/data/historial.json
 
 # Exportaciones CSV generadas por el usuario
 *.csv
@@ -34,3 +32,6 @@ build/
 # Archivos de práctica
 probar_*
 data/historial.json
+
+# Credenciales (nunca subir a GitHub)
+.env
