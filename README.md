@@ -1,6 +1,6 @@
 # Gestor Financiero Personal
 
-Aplicación de escritorio para registrar y analizar transacciones financieras personales. Desarrollada en Python con arquitectura en capas, persistencia en JSON y visualización de datos con Matplotlib.
+Aplicación de escritorio para registrar y analizar transacciones financieras personales. Desarrollada en Python con arquitectura en capas, persistencia en MySQL y visualización de datos con Matplotlib.
 
 ---
 
@@ -9,56 +9,91 @@ Aplicación de escritorio para registrar y analizar transacciones financieras pe
 - Interfaz moderna en tema oscuro: panel con tarjetas de ingresos, gastos y balance, menú lateral y notificaciones
 - Registro de ingresos y gastos con categoría y fecha automática
 - Balance en tiempo real con clasificación de estado (Superávit / Déficit / Neutral)
-- Historial persistente: los datos se conservan al cerrar la aplicación
+- Historial persistente en MySQL: los datos se conservan al cerrar la aplicación
 - Historial en tabla con filtros (Todos / Ingresos / Gastos)
 - Gráficos de dona por categoría (ingresos y gastos) integrados en la ventana
 - Exportación del historial completo a CSV
+- Categorías normalizadas (sin espacios de más y en minúscula) para evitar duplicados como "Comida" y "comida"
 
 ---
 
 ## Requisitos
 
 - Python 3.10 o superior
-- matplotlib
+- MySQL 8.0.16 o superior (necesario para que se apliquen las restricciones CHECK)
+- Las dependencias de `requirements.txt` (entre ellas `matplotlib`, `mysql-connector-python` y `python-dotenv`)
 
 ## Instalación y ejecución
 
-1. Crear el entorno virtual: `python -m venv .venv`
-2. Activarlo: `.venv\Scripts\activate`
-3. Instalar dependencias: `pip install -r requirements.txt`
-4. Ejecutar la aplicación: `python main.py`
+1. Clonar el repositorio y entrar a la carpeta del proyecto.
+2. Crear la base de datos: abrir `schema.sql` en MySQL Workbench y ejecutarlo (o `mysql -u root -p < schema.sql`).
+3. Crear el archivo `.env` copiando `.env.example` y escribir tu contraseña de MySQL en `DB_PASSWORD`. Este archivo nunca se sube a Git.
+4. Crear el entorno virtual: `python -m venv .venv`
+5. Activarlo: `.venv\Scripts\activate`
+6. Instalar dependencias: `pip install -r requirements.txt`
+7. Ejecutar la aplicación: `python main.py`
 
 ---
 
 ## Estructura del proyecto
 
 ```
-├── transaction.py       # Modelo de datos (dataclass inmutable)
-├── repository.py        # Persistencia JSON
+├── transaction.py       # Modelo de datos (dataclass inmutable) y normalización
+├── repository.py        # Persistencia en MySQL
 ├── finance_service.py   # Lógica de negocio y métricas
 ├── app.py               # Interfaz gráfica (tkinter)
-├── main.py              # Entry point
+├── main.py              # Punto de entrada
 ├── formato.py           # Formato de montos
 ├── resumen.py           # Resumen por consola
+├── schema.sql           # Script para crear la base de datos
+├── .env.example         # Plantilla de variables de entorno
 ├── requirements.txt
 └── .gitignore
-
 ```
+
+---
+
+## Modelo de datos
+
+Dos tablas relacionadas: una categoría puede tener muchas transacciones (1:N).
+
+| Tabla | Columnas principales |
+|---|---|
+| `categoria` | `idcategoria` (PK, autoincremental), `nombre` (único) |
+| `transaccion` | `idtransaccion` (PK, autoincremental), `tipo` (`Ingreso` / `Gasto`), `monto` (`DECIMAL(12,2)`), `fecha` (`DATETIME`), `idcategoria` (FK) |
+
+Restricciones de integridad en la base de datos: `monto > 0` y nombre de categoría no vacío (`CHECK`), nombre de categoría único (`UNIQUE`) y clave foránea de `transaccion` hacia `categoria`.
 
 ---
 
 ## Arquitectura
 
-**Domain** — Modelos de datos y validación. `Transaccion` es un `@dataclass(frozen=True)` que valida en `__post_init__`. Sin dependencias externas.
+**Domain** — `Transaccion` es un `@dataclass(frozen=True)` que valida y normaliza en `__post_init__`: el monto se convierte a `Decimal` redondeado a centavos y la categoría se guarda sin espacios sobrantes y en minúscula. Sin dependencias externas.
 
-**Services** — `FinanceService` calcula métricas con actualización incremental O(1). `TransactionRepository` gestiona la lectura y escritura del JSON.
+**Services** — `FinanceService` calcula métricas con actualización incremental O(1) y delega la persistencia al repositorio.
+
+**Persistence** — `TransactionRepository` es la única capa que conoce MySQL: lee el historial y agrega transacciones.
 
 **UI** — `AppFinanzas` construye la interfaz y delega toda la lógica al servicio.
 
 ---
 
-## Tecnologías
+## Decisiones de diseño
 
-- `tkinter` — UI de escritorio (stdlib)
-- `matplotlib` — Gráficos de distribución
-- `json`, `csv`, `dataclasses`, `pathlib` — stdlib
+- **Montos exactos de punta a punta.** `Decimal` en Python (dominio, servicio y lectura de la interfaz) y `DECIMAL(12,2)` en MySQL, en lugar de `float`, para evitar errores de redondeo binario (por ejemplo, 0.1 + 0.2). Los montos se redondean a centavos al crear la transacción y se rechazan los que no caben en la columna.
+- **Reglas de integridad en la base, no solo en Python.** Los `CHECK` y el `UNIQUE` protegen los datos aunque otro programa escriba en la misma base.
+- **Escritura atómica.** Al registrar una transacción, la categoría y la transacción se guardan en una sola operación: si algo falla, se deshace todo (`rollback`).
+- **Primero se guarda, después se actualiza la pantalla.** Si MySQL falla, la interfaz no muestra un movimiento que no existe.
+- **Credenciales fuera del código.** La conexión se configura con variables de entorno (`.env`), que están en `.gitignore`.
+- **Normalización en la capa de dominio.** Cualquier camino que cree una transacción pasa por la misma regla.
+- **Cambio de persistencia sin tocar la interfaz.** El proyecto empezó guardando en un archivo JSON y se migró a MySQL; como la lógica de negocio solo conoce al repositorio, la interfaz no requirió cambios de lógica.
+
+---
+
+## Mejoras pendientes
+
+- Ampliar las pruebas automatizadas para cubrir el repositorio de MySQL.
+
+---
+
+## Tecnologías
