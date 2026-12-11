@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import tkinter as tk
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from tkinter import filedialog, ttk
 
@@ -38,7 +39,7 @@ def fuente(tam: int = 10, peso: str = "normal") -> tuple:
     return (FUENTE, tam, peso)
 
 
-def monto_corto(monto: float) -> str:
+def monto_corto(monto: Decimal) -> str:
     """Formato compacto para tarjetas: $2.000.000"""
     return "$" + f"{monto:,.0f}".replace(",", ".")
 
@@ -444,7 +445,7 @@ class AppFinanzas:
             colores = PALETA_GRAFICOS[: len(datos)] if len(datos) <= len(PALETA_GRAFICOS) \
                 else (PALETA_GRAFICOS * (len(datos) // len(PALETA_GRAFICOS) + 1))[: len(datos)]
             cunas, _, autotextos = ax.pie(
-                list(datos.values()), colors=colores, startangle=90, counterclock=False,
+                [float(v) for v in datos.values()], colors=colores, startangle=90, counterclock=False,
                 autopct=lambda p: f"{p:.0f}%" if p >= 5 else "", pctdistance=0.8,
                 wedgeprops={"width": 0.38, "edgecolor": TEMA["tarjeta"], "linewidth": 3},
             )
@@ -560,13 +561,13 @@ class AppFinanzas:
         self._toast.mostrar(f"{tipo} de {monto_corto(monto)} registrado correctamente")
 
     @staticmethod
-    def _leer_monto(texto: str) -> float | None:
+    def _leer_monto(texto: str) -> Decimal | None:
         """Acepta '150000', '150000.5' y también el formato colombiano '1.500.000,50'."""
         texto = texto.replace("$", "").replace(" ", "")
         for candidato in (texto, texto.replace(".", "").replace(",", ".")):
             try:
-                return float(candidato)
-            except ValueError:
+                return Decimal(candidato)
+            except InvalidOperation:
                 continue
         return None
 
