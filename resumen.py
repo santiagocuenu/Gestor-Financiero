@@ -1,13 +1,11 @@
-from pathlib import Path
-
 from formato import formatear_monto
 from repository import TransactionRepository
 from finance_service import FinanceService
 
 
-def generar_resumen(ruta_datos):
+def generar_resumen():
     """Devuelve el resumen del historial como un solo texto."""
-    repositorio = TransactionRepository(ruta_datos)
+    repositorio = TransactionRepository()
     servicio = FinanceService(repositorio)
 
     lineas = [
@@ -30,9 +28,8 @@ def generar_resumen(ruta_datos):
 
 
 def main():
-    ruta_datos = Path(__file__).parent / "data" / "historial.json"
     try:
-        print(generar_resumen(ruta_datos))
+        print(generar_resumen())
     except RuntimeError as e:
         print(f"No se pudo generar el resumen: {e}")
 

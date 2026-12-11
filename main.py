@@ -1,5 +1,5 @@
 import tkinter as tk
-from pathlib import Path
+from tkinter import messagebox
 
 from repository import TransactionRepository
 from finance_service import FinanceService
@@ -7,10 +7,16 @@ from app import AppFinanzas
 
 
 def main() -> None:
-    ruta_datos = Path(__file__).parent / "data" / "historial.json"
-    repository = TransactionRepository(ruta_datos)
-    service = FinanceService(repository)
     root = tk.Tk()
+    try:
+        service = FinanceService(TransactionRepository())
+    except RuntimeError as e:
+        messagebox.showerror(
+            "Gestor Financiero",
+            f"No se pudo abrir la base de datos.\n\n{e}",
+        )
+        root.destroy()
+        return
     AppFinanzas(root, service)
     root.mainloop()
 
