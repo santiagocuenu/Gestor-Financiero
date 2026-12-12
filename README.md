@@ -29,7 +29,9 @@ Aplicación de escritorio para registrar y analizar transacciones financieras pe
 2. Crear la base de datos: abrir `schema.sql` en MySQL Workbench y ejecutarlo (o `mysql -u root -p < schema.sql`).
 3. Crear el archivo `.env` copiando `.env.example` y escribir tu contraseña de MySQL en `DB_PASSWORD`. Este archivo nunca se sube a Git.
 4. Crear el entorno virtual: `python -m venv .venv`
-5. Activarlo: `.venv\Scripts\activate`
+5. Activarlo:
+   - Windows: `.venv\Scripts\activate`
+   - macOS / Linux: `source .venv/bin/activate``
 6. Instalar dependencias: `pip install -r requirements.txt`
 7. Ejecutar la aplicación: `python main.py`
 
@@ -92,8 +94,13 @@ Restricciones de integridad en la base de datos: `monto > 0` y nombre de categor
 
 ## Mejoras pendientes
 
-- Ampliar las pruebas automatizadas para cubrir el repositorio de MySQL.
+- Agregar pruebas automatizadas (por ejemplo con `pytest`), empezando por `Transaccion` y `FinanceService`, y después por el repositorio de MySQL.
 
 ---
 
 ## Tecnologías
+- Python 3.10+
+- tkinter (interfaz gráfica)
+- Matplotlib (gráficos de dona)
+- MySQL 8 con `mysql-connector-python`
+- `python-dotenv` (variables de entorno)
