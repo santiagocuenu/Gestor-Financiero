@@ -1,4 +1,4 @@
-# Gestor Financiero Personal
+# Financial Manager
 
 Aplicación de escritorio para registrar y analizar transacciones financieras personales. Desarrollada en Python con arquitectura en capas, persistencia en MySQL y visualización de datos con Matplotlib.
 
