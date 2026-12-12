@@ -27,13 +27,29 @@ Aplicación de escritorio para registrar y analizar transacciones financieras pe
 
 1. Clonar el repositorio y entrar a la carpeta del proyecto.
 2. Crear la base de datos: abrir `schema.sql` en MySQL Workbench y ejecutarlo (o `mysql -u root -p < schema.sql`).
-3. Crear el archivo `.env` copiando `.env.example` y escribir tu contraseña de MySQL en `DB_PASSWORD`. Este archivo nunca se sube a Git.
-4. Crear el entorno virtual: `python -m venv .venv`
-5. Activarlo:
+3. Crear el usuario de la aplicación (como `root`, con la contraseña que prefieras). Solo necesita leer e insertar:
+   ```sql
+   CREATE USER 'gestor_app'@'localhost' IDENTIFIED BY 'tu_contraseña';
+   GRANT SELECT, INSERT ON gestor_financiero.* TO 'gestor_app'@'localhost';
+   ```
+4. Crear el archivo `.env` copiando `.env.example` y escribir la contraseña del paso anterior en `DB_PASSWORD`, entre comillas simples. Este archivo nunca se sube a Git.
+5. Crear el entorno virtual: `python -m venv .venv`
+6. Activarlo:
    - Windows: `.venv\Scripts\activate`
-   - macOS / Linux: `source .venv/bin/activate``
-6. Instalar dependencias: `pip install -r requirements.txt`
-7. Ejecutar la aplicación: `python main.py`
+   - macOS / Linux: `source .venv/bin/activate`
+7. Instalar dependencias: `pip install -r requirements.txt`
+8. Ejecutar la aplicación: `python main.py`
+
+---
+
+## Solución de problemas
+
+| Mensaje | Causa probable |
+|---|---|
+| `Can't open named pipe` | La aplicación no encuentra el `.env` o `DB_HOST` está vacío. Verifica que el archivo se llame exactamente `.env` y esté junto a `main.py`. |
+| `Access denied for user` (1045) | El usuario o la contraseña del `.env` no coinciden con los creados en MySQL (paso 3). |
+| `Unknown database 'gestor_financiero'` | Falta ejecutar `schema.sql`. |
+| `Falta configurar en el archivo .env` | Alguna de las cuatro variables está vacía o ausente. |
 
 ---
 
@@ -99,6 +115,7 @@ Restricciones de integridad en la base de datos: `monto > 0` y nombre de categor
 ---
 
 ## Tecnologías
+
 - Python 3.10+
 - tkinter (interfaz gráfica)
 - Matplotlib (gráficos de dona)

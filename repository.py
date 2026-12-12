@@ -14,6 +14,12 @@ class TransactionRepository:
     """Gestiona la persistencia del historial en MySQL."""
 
     def _conectar(self):
+        variables = ("DB_HOST", "DB_USER", "DB_PASSWORD", "DB_NAME")
+        faltantes = [v for v in variables if not os.getenv(v)]
+        if faltantes:
+            raise RuntimeError(
+                "Falta configurar en el archivo .env: " + ", ".join(faltantes)
+            )
         return mysql.connector.connect(
             host=os.getenv("DB_HOST"),
             user=os.getenv("DB_USER"),
